@@ -1,0 +1,3 @@
+git add linux-cheatsheet.md
+git commit -m "Add Linux command cheat sheet"
+git push
