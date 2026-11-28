@@ -1,0 +1,42 @@
+---
+# push_vlans.yml - creates the VLANs from vlans.yml on all CX switches
+#
+# Dry run (shows what would change, changes nothing):
+#   ansible-playbook push_vlans.yml --check --diff
+# Real run:
+#   ansible-playbook push_vlans.yml
+
+- name: Push VLAN config to Aruba CX switches
+  hosts: cx_switches
+  gather_facts: false
+
+  vars_files:
+    - vlans.yml
+
+  tasks:
+    - name: Create each VLAN and give it a name
+      arubanetworks.aoscx.aoscx_config:
+        parents: "vlan {{ item.id }}"
+        lines:
+          - "name {{ item.name }}"
+      loop: "{{ vlans }}"
+      loop_control:
+        label: "VLAN {{ item.id }} - {{ item.name }}"
+      notify: Save config
+
+    - name: Read the VLAN table back from the switch
+      arubanetworks.aoscx.aoscx_command:
+        commands:
+          - show vlan
+      register: vlan_output
+
+    - name: Show the VLAN table
+      ansible.builtin.debug:
+        var: vlan_output.stdout_lines[0]
+
+  handlers:
+    # Only runs if a VLAN was actually added or changed
+    - name: Save config
+      arubanetworks.aoscx.aoscx_command:
+        commands:
+          - write memory

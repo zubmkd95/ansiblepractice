@@ -1,0 +1,32 @@
+install ubuntu on windows:
+wsl --install -d Ubuntu
+
+install python tools:
+sudo apt update
+sudo apt install -y python3 python3-venv python3-pip
+
+reset password:
+wsl -u root
+passwd yourname
+
+make virtual env:
+python3 -m venv ~/cx-env
+source ~/cx-env/bin/activate
+
+install ansible and cx modules:
+pip install ansible paramiko pyaoscx
+ansible-galaxy collection install arubanetworks.aoscx ansible.netcommon
+
+mkdir:
+mkdir -p ~/aruba_cx_ansible
+cd ~/aruba_cx_ansible
+
+dry run playbook:
+ansible-playbook push_vlans.yml --check --diff
+
+run playbook against one hostfile:
+ansible-playbook -i aos_hostsv6.ini yourplaybook.yml
+
+limit hosts:
+ansible-playbook -i hosts.ini push_vlans.yml --limit cx-access-01
+

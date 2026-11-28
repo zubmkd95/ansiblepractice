@@ -1,0 +1,12 @@
+# vlans.yml - the VLANs you want on every switch
+# To add a VLAN, copy one block and change the id and name.
+
+vlans:
+  - id: 100
+    name: STAFF
+  - id: 200
+    name: STUDENTS
+  - id: 300
+    name: VOICE
+  - id: 400
+    name: PRINTERS
