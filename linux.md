@@ -38,7 +38,7 @@
 
 ---
 
-## 3. Searching and pipes (the most-tested skill)
+## 3. Searching and pipes 
 
 A **pipe** (`|`) sends the output of one command into the next, like an assembly line.
 
@@ -96,7 +96,7 @@ Run `ls -l` and you'll see something like:
 - 5 = r-x
 - 4 = r--
 
-**Interview line:** "I lock down files that hold secrets with `chmod 600`."
+** lock down files that hold secrets with `chmod 600`."
 
 ---
 
@@ -115,6 +115,7 @@ Run `ls -l` and you'll see something like:
 | `journalctl -u ssh -f` | Watch that service's logs live |
 
 **WSL note:** if `systemctl` says systemd isn't running, that is a WSL setting, not a mistake. Real servers will have it.
+#systemctl status to check a service, journalctl -u to read why it failed, and ps aux when looking for a process
 
 ---
 
