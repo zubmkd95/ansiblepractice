@@ -1,0 +1,25 @@
+---
+- name: Push SNMPv3 Configuration to ArubaCX 6300 Switches
+  hosts: aoscx_switches
+  gather_facts: no
+
+  tasks:
+    - name: Configure global SNMPv3 settings and VRF context
+      arubanetworks.aoscx.aoscx_config:
+        lines:
+          - "snmp-server vrf default"
+          - "snmp-server snmpv3-only"
+      register: snmp_global
+
+    - name: Provision SNMPv3 RNMP3 and NETENMP3 users
+      arubanetworks.aoscx.aoscx_config:
+        lines:
+          - "snmpv3 user ROMP3 auth sha512 auth-pass plaintext {{insert}} priv aes256 priv-pass plaintext {{insert}} access-level ro"
+          - "snmpv3 user NETEMP3 auth sha512 auth-pass plaintext {{insert}} priv aes256 priv-pass plaintext {{insert}} access-level rw"
+      register: snmp_users
+
+    - name: Save running configuration to startup configuration
+      arubanetworks.aoscx.aoscx_config:
+        lines:
+          - "wr mem"
+      register: save_config
