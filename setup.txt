@@ -13,6 +13,14 @@ make virtual env:
 python3 -m venv ~/cx-env
 source ~/cx-env/bin/activate
 
+get out of env:
+deactivate
+
+
+
+
+
+
 install ansible and cx modules:
 pip install ansible paramiko pyaoscx
 ansible-galaxy collection install arubanetworks.aoscx ansible.netcommon
