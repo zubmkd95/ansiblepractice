@@ -1,0 +1,140 @@
+---
+- name: Configure SNMPv3 on 5400R chassis and remove legacy communities
+  hosts: aos_switches
+  gather_facts: no
+  connection: ansible.netcommon.network_cli
+
+  vars:
+    initial_auth_pass: "insert"
+    initial_priv_pass: "insert"
+    legacy_community_1: "insert"
+    legacy_community_2: "insert"
+    legacy_community_3: "insert"
+
+  tasks:
+    # 1. Is SNMPv3 enabled? The [e] keeps the echoed command from matching itself.
+    - name: Check whether SNMPv3 is enabled
+      ansible.netcommon.cli_command:
+        command: 'show running-config | include snmpv3 enabl[e]'
+      register: v3_state
+
+    - name: Enable SNMPv3 where it isn't enabled yet
+      ansible.netcommon.cli_command:
+        command: "configure terminal"
+        check_all: true
+        prompt:
+          - '\(config\)#'
+          - 'Enter authentication password:'
+          - 'Enter privacy password:'
+          - 'uses SHA\? \[y/n\]'
+          - 'restricted-access.*\[y/n\]'
+        answer:
+          - "snmpv3 enable"
+          - "{{ initial_auth_pass }}"
+          - "{{ initial_priv_pass }}"
+          - "n"
+          - "n"
+      when: "'snmpv3 enable' not in v3_state.stdout"
+      ignore_errors: true
+      no_log: true
+
+    - name: Reset the connection after the wizard
+      ansible.builtin.meta: reset_connection
+
+    # 3. Re-check and stop this switch if SNMPv3 still isn't enabled
+    - name: Re-check SNMPv3 state
+      ansible.netcommon.cli_command:
+        command: 'show running-config | include snmpv3 enabl[e]'
+      register: v3_state_after
+
+    - name: Stop this switch if SNMPv3 isn't enabled
+      ansible.builtin.assert:
+        that:
+          - "'snmpv3 enable' in v3_state_after.stdout"
+        fail_msg: "SNMPv3 not enabled on {{ inventory_hostname }}"
+
+    # 4. Create users and groups in one config-mode session
+    - name: Create SNMPv3 users and groups
+      ansible.netcommon.cli_command:
+        command: "configure terminal"
+        check_all: true
+        prompt:
+          - '\(config\)#'
+          - '\(config\)#'
+          - '\(config\)#'
+          - '\(config\)#'
+          - '\(config\)#'
+        answer:
+          - "snmpv3 user SNMP3 auth sha {{insert}} priv aes {{insert}}"
+          - "snmpv3 group operatorauth user RO-SNMP3 sec-model ver3"
+          - "snmpv3 user NETSNMP3 auth sha {{insert}} priv aes {{insert}}"
+          - "snmpv3 group managerpriv user NETSNMP3 sec-model ver3"
+          - "write memory"
+      no_log: true
+
+    - name: Create NETEDIT user and group
+      ansible.netcommon.cli_command:
+        command: "configure terminal"
+        check_all: true
+        prompt:
+          - '\(config\)#'
+          - '\(config\)#'
+          - '\(config\)#'
+        answer:
+          - "snmpv3 user NETEDIT-SNMP3 auth sha {{insert}} priv aes {{insert}}"
+          - "snmpv3 group managerpriv user NETNMP3 sec-model ver3"
+          - "write memory"
+      no_log: true
+
+    # 5. Verify both users exist; fail this switch if not (removal never runs)
+    - name: Check v3 users exist
+      ansible.netcommon.cli_command:
+        command: "show snmpv3 user"
+      register: verify
+
+    - name: Stop this switch if the v3 users are missing
+      ansible.builtin.assert:
+        that:
+          - "'RO-SNMP3' in verify.stdout"
+          - "'NETEDIT-SNMP3' in verify.stdout"
+        fail_msg: "v3 users missing on {{ inventory_hostname }}, legacy communities left in place"
+
+    - name: Remove legacy SNMP config (missing items are skipped)
+      ansible.netcommon.cli_command:
+        command: "configure terminal"
+        check_all: true
+        prompt:
+          - '\(config\)#'
+        answer:
+          - "{{ item }}"
+      loop:
+        - 'no snmp-server host {{insert ip}} community "insert"'
+        - 'no snmp-server host {{insert ip}} community "insert"'
+        - 'no snmp-server community "{{ legacy_community_1 }}"'
+        - 'no snmp-server community "{{ legacy_community_2 }}"'
+        - 'no snmp-server community "{{ legacy_community_3 }}"'
+      ignore_errors: true
+      no_log: true
+
+    - name: Reset the connection (drops stale errors, clean session)
+      ansible.builtin.meta: reset_connection
+
+    - name: Save config
+      ansible.netcommon.cli_command:
+        command: "configure terminal"
+        check_all: true    
+        prompt:
+          - '\(config\)#'
+        answer:
+          - "write memory"
+
+    # 7. Confirm
+    - name: Check remaining communities
+      ansible.netcommon.cli_command:
+        command: 'show running-config | include snmp-server communit[y]'
+      register: community_check
+
+    - name: Show remaining communities
+      ansible.builtin.debug:
+        var: community_check.stdout_lines
+   
