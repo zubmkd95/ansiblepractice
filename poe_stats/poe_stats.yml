@@ -52,19 +52,19 @@
 
     - name: Read the numbers and sort out skipped switches
       ansible.builtin.set_fact:
-        poe: "{{ poe_results | default([]) | poe_collect }}"
+        poe_report: "{{ poe_results | default([]) | poe_collect }}"
 
     - name: List skipped switches
       ansible.builtin.debug:
         msg: "Skipped {{ item.switch }}: {{ item.reason }}"
-      loop: "{{ poe.skipped }}"
+      loop: "{{ poe_report.skipped }}"
       loop_control:
         label: "{{ item.switch }}"
 
     - name: Stop if no switch could be read
       ansible.builtin.fail:
         msg: "No switches could be read"
-      when: poe.rows | length == 0
+      when: poe_report.rows | length == 0
 
     - name: Pick the CSV file name
       ansible.builtin.set_fact:
@@ -78,7 +78,7 @@
 
     - name: Write the CSV
       ansible.builtin.copy:
-        content: "{{ poe.rows | poe_csv }}"
+        content: "{{ poe_report.rows | poe_csv }}"
         dest: "{{ poe_csv_path }}"
         mode: "0644"
 
@@ -86,5 +86,5 @@
       ansible.builtin.debug:
         msg:
           - "CSV saved: {{ poe_csv_path }}"
-          - "Switches saved: {{ poe.rows | length }}"
-          - "Switches skipped: {{ poe.skipped | map(attribute='switch') | join(', ') or 'none' }}"
+          - "Switches saved: {{ poe_report.rows | length }}"
+          - "Switches skipped: {{ poe_report.skipped | map(attribute='switch') | join(', ') or 'none' }}"
