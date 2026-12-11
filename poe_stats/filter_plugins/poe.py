@@ -41,6 +41,9 @@ def skip_reason(result):
         return "unreachable"
     if result.get("failed"):
         message = str(result.get("msg", "")).lower()
+        # non-PoE models answer "Invalid input", which the Aruba plugin treats as an error
+        if "invalid input" in message:
+            return "no PoE output"
         if "host key" in message:
             return "host key changed"
         if "authentication" in message:

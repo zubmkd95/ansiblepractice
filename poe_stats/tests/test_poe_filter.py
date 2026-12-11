@@ -72,6 +72,11 @@ def test_collect_reads_good_switch_into_a_row():
       "msg": "BadHostKeyException: Host key for server '10.0.0.2' does not match"},
      "host key changed"),
     (ok_result("made_up_2930M_non_poe.txt"), "no PoE output"),
+    # made-up: the arubaoss plugin makes cli_command FAIL on "Invalid input"
+    ({"failed": True,
+      "msg": "show power-over-ethernet\r\nInvalid input: power-over-ethernet\r\n"
+             "TEST-SWITCH-2930M# "},
+     "no PoE output"),
 ])
 def test_collect_skips_bad_switch_with_reason(result, reason):
     results = [{"switch": "SW-B", "ip": "10.0.0.2", "result": result}]
