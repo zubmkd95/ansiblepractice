@@ -1,0 +1,30 @@
+TEST-SWITCH-2930M# show power-over-ethernet 
+
+ Status and Counters - System Power Status
+
+  System Power Status          : No redundancy  
+  PoE Power Status             : No redundancy  
+  Operational Power Status     : No redundancy
+
+
+ Chassis power-over-ethernet:
+
+  Total Available Power  :  740 W  
+  Total Failover Pwr Avl :    0 W
+  Total Redundancy Power :    0 W
+  Total Power Drawn      :    0 W +/- 6W       
+  Total Power Reserved   :    0 W              
+  Total Remaining Power  :  740 W              
+
+ Internal Power
+
+        Main Power                         
+  PS    (Watts)       Status               
+  ----- ------------- ---------------------
+  1     0             Connected - Faulted  
+  2     740           POE+ Connected       
+ 
+ 
+ Refer to command's help option for field definitions
+
+TEST-SWITCH-2930M#

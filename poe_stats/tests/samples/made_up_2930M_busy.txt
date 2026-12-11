@@ -1,0 +1,10 @@
+ Status and Counters - System Power Status
+
+ Chassis power-over-ethernet:
+
+  Total Available Power  :  740 W
+  Total Failover Pwr Avl :    0 W
+  Total Redundancy Power :    0 W
+  Total Power Drawn      :   85 W +/- 6W
+  Total Power Reserved   :  312 W
+  Total Remaining Power  :  428 W

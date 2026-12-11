@@ -1,0 +1,4 @@
+ Chassis power-over-ethernet:
+
+  Total Available Power  :  740 W
+  Total Remaining Power  :  740 W
