@@ -30,6 +30,7 @@
       register: poe_raw
       ignore_errors: true
       ignore_unreachable: true
+      no_log: true   # hides connection errors on screen; poe_raw still keeps them
 
 # Play 3: turn the answers into one CSV and print a summary.
 - name: Save the CSV and print a summary
@@ -47,6 +48,7 @@
                'ip': hostvars[item]['ansible_host'] | default(item),
                'result': hostvars[item]['poe_raw'] | default(None)}] }}
       loop: "{{ groups['aruba_2930m'] | default([]) }}"
+      no_log: true
 
     - name: Read the numbers and sort out skipped switches
       ansible.builtin.set_fact:

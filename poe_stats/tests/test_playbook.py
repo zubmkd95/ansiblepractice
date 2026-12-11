@@ -159,3 +159,40 @@ def test_hosts_ini_reads_login_from_env_and_keeps_safe_settings():
         assert h["auto_add"] is True
         assert h["timeout"] == 60
         assert h["hkc"] is True                 # host key checking never turned off
+
+
+# ---------- Safety: no_log on tasks that log in or copy switch results (review S1/P5) ----------
+
+def test_tasks_that_log_in_or_copy_results_use_no_log():
+    with open(PLAYBOOK) as f:
+        plays = yaml.safe_load(f)
+    risky = []
+    count = len(plays)
+    i = 0
+    while i < count:
+        tasks = plays[i].get("tasks", [])
+        j = 0
+        while j < len(tasks):
+            task = tasks[j]
+            logs_in = "ansible.netcommon.cli_command" in task or "cli_command" in task
+            copies_results = "hostvars" in yaml.safe_dump(task)
+            if logs_in or copies_results:
+                risky.append(task)
+            j = j + 1
+        i = i + 1
+    assert len(risky) >= 2, "expected the switch task and the gather task"
+    k = 0
+    while k < len(risky):
+        assert risky[k].get("no_log") is True, risky[k].get("name")
+        k = k + 1
+
+
+# ---------- Safety: new host keys saved on first connect (review P3) ----------
+
+def test_ansible_cfg_turns_on_host_key_auto_add_for_network_cli():
+    # network_cli only reads this from ansible.cfg [paramiko_connection]
+    # or ANSIBLE_HOST_KEY_AUTO_ADD, not from hosts.ini.
+    import configparser
+    cfg = configparser.ConfigParser()
+    assert cfg.read(os.path.join(POE_DIR, "ansible.cfg")), "poe_stats/ansible.cfg missing"
+    assert cfg.getboolean("paramiko_connection", "host_key_auto_add") is True
