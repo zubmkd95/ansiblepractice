@@ -1,0 +1,90 @@
+---
+# Reads PoE totals from Aruba 2930M switches and saves them in one CSV.
+# Run from the poe_stats folder:
+#   ansible-playbook -i hosts.ini poe_stats.yml
+# Read-only: only sends "show power-over-ethernet". See SPEC.md.
+
+# Play 1: stop before touching any switch if the login isn't set.
+- name: Check login variables
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  any_errors_fatal: true
+  tasks:
+    - name: Stop if ARUBA_USERNAME or ARUBA_PASSWORD is not set
+      ansible.builtin.assert:
+        that:
+          - lookup('ansible.builtin.env', 'ARUBA_USERNAME') | length > 0
+          - lookup('ansible.builtin.env', 'ARUBA_PASSWORD') | length > 0
+        fail_msg: "Set ARUBA_USERNAME and ARUBA_PASSWORD (see .env.example)"
+        quiet: true
+
+# Play 2: ask every switch. A switch that fails is skipped, never stops the run.
+- name: Read PoE totals from each switch
+  hosts: aruba_2930m
+  gather_facts: false
+  tasks:
+    - name: Run show power-over-ethernet
+      ansible.netcommon.cli_command:
+        command: show power-over-ethernet
+      register: poe_raw
+      ignore_errors: true
+      ignore_unreachable: true
+      no_log: true   # hides connection errors on screen; poe_raw still keeps them
+
+# Play 3: turn the answers into one CSV and print a summary.
+- name: Save the CSV and print a summary
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    poe_output_dir: "{{ playbook_dir }}/output"
+  tasks:
+    - name: Gather every switch's answer
+      ansible.builtin.set_fact:
+        poe_results: >-
+          {{ poe_results | default([]) + [{
+               'switch': item,
+               'ip': hostvars[item]['ansible_host'] | default(item),
+               'result': hostvars[item]['poe_raw'] | default(None)}] }}
+      loop: "{{ groups['aruba_2930m'] | default([]) }}"
+      no_log: true
+
+    - name: Read the numbers and sort out skipped switches
+      ansible.builtin.set_fact:
+        poe_report: "{{ poe_results | default([]) | poe_collect }}"
+
+    - name: List skipped switches
+      ansible.builtin.debug:
+        msg: "Skipped {{ item.switch }}: {{ item.reason }}"
+      loop: "{{ poe_report.skipped }}"
+      loop_control:
+        label: "{{ item.switch }}"
+
+    - name: Stop if no switch could be read
+      ansible.builtin.fail:
+        msg: "No switches could be read"
+      when: poe_report.rows | length == 0
+
+    - name: Pick the CSV file name
+      ansible.builtin.set_fact:
+        poe_csv_path: "{{ poe_output_dir }}/poe_stats_{{ now(fmt='%Y-%m-%d_%H%M') }}.csv"
+
+    - name: Make the output folder
+      ansible.builtin.file:
+        path: "{{ poe_output_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Write the CSV
+      ansible.builtin.copy:
+        content: "{{ poe_report.rows | poe_csv }}"
+        dest: "{{ poe_csv_path }}"
+        mode: "0644"
+
+    - name: Summary
+      ansible.builtin.debug:
+        msg:
+          - "CSV saved: {{ poe_csv_path }}"
+          - "Switches saved: {{ poe_report.rows | length }}"
+          - "Switches skipped: {{ poe_report.skipped | map(attribute='switch') | join(', ') or 'none' }}"

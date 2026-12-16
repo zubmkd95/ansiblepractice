@@ -1,0 +1,3 @@
+TEST-SWITCH-2930M# show power-over-ethernet
+Invalid input: power-over-ethernet
+TEST-SWITCH-2930M#
